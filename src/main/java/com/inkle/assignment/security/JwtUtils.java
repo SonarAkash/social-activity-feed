@@ -16,10 +16,10 @@ import java.util.function.Function;
 public class JwtUtils {
 
     @Value("${secret.key}")
-    private static String SECRET;
+    private String SECRET;
 
     @Value("${expiration.time}")
-    private static long EXPIRATION_TIME; // 24 Hours
+    private long EXPIRATION_TIME; // 24 Hours
 
     private Key getSigningKey() {
         return Keys.hmacShaKeyFor(SECRET.getBytes());
