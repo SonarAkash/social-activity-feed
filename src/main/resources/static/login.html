@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inkle Social - Login</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .auth-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            cursor: pointer;
+        }
+        .auth-toggle h4 {
+            opacity: 0.5;
+            border-bottom: 2px solid transparent;
+            padding-bottom: 0.5rem;
+        }
+        .auth-toggle h4.active {
+            opacity: 1;
+            border-color: var(--color-primary);
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <section class="form__section">
+        <div class="form__section-container">
+            <div class="auth-toggle">
+                <h4 id="tab-login" class="active" onclick="switchTab('login')">Sign In</h4>
+                <h4 id="tab-signup" onclick="switchTab('signup')">Sign Up</h4>
+            </div>
+
+            <form id="login-form">
+                <div class="form__control">
+                    <label>Username</label>
+                    <input type="text" id="login-username" required placeholder="Enter username">
+                </div>
+                <div class="form__control">
+                    <label>Password</label>
+                    <input type="password" id="login-password" required placeholder="Enter password">
+                </div>
+                <button type="submit" class="btn" id="login-btn">Sign In</button>
+            </form>
+
+            <form id="signup-form" class="hidden">
+                <div class="form__control">
+                    <label>Username</label>
+                    <input type="text" id="signup-username" required placeholder="Choose a username">
+                </div>
+                <div class="form__control">
+                    <label>Password</label>
+                    <input type="password" id="signup-password" required placeholder="Choose a password">
+                </div>
+                <div class="form__control">
+                    <label>Profile Picture</label>
+                    <input type="file" id="signup-file" accept="image/*">
+                </div>
+                <button type="submit" class="btn" id="signup-btn">Create Account</button>
+            </form>
+        </div>
+    </section>
+
+    <div id="toast-container"></div>
+
+    <script>
+        const API_URL = "http://localhost:8080/auth";
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerText = message;
+            
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'fadeOut 0.5s forwards';
+                setTimeout(() => {
+                    if(container.contains(toast)) toast.remove();
+                }, 500); 
+            }, 3000);
+        }
+
+        function switchTab(tab) {
+            if(tab === 'login') {
+                document.getElementById('login-form').classList.remove('hidden');
+                document.getElementById('signup-form').classList.add('hidden');
+                document.getElementById('tab-login').classList.add('active');
+                document.getElementById('tab-signup').classList.remove('active');
+            } else {
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('signup-form').classList.remove('hidden');
+                document.getElementById('tab-login').classList.remove('active');
+                document.getElementById('tab-signup').classList.add('active');
+            }
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('login-btn');
+            btn.disabled = true; 
+            btn.innerText = "Signing in...";
+
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const res = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if(res.ok) {
+                    const data = await res.json();
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('role', data.role);
+                    localStorage.setItem('userId', data.userId);
+                    localStorage.setItem('username', data.username);
+                    localStorage.setItem('avatar', data.profilePictureUrl);
+
+                    localStorage.setItem('following', JSON.stringify(data.following || []));
+                    
+                    showToast("Login Successful! Redirecting...", "success");
+                    setTimeout(() => window.location.href = 'index.html', 1000);
+                } else {
+                    showToast("Invalid Credentials", "error");
+                    btn.disabled = false;
+                    btn.innerText = "Sign In";
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Cannot connect to server", "error");
+                btn.disabled = false;
+                btn.innerText = "Sign In";
+            }
+        });
+
+        document.getElementById('signup-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('signup-btn');
+            btn.disabled = true;
+            btn.innerText = "Creating Account...";
+
+            const formData = new FormData();
+            formData.append('username', document.getElementById('signup-username').value);
+            formData.append('password', document.getElementById('signup-password').value);
+            
+            const fileInput = document.getElementById('signup-file');
+            if (fileInput.files.length > 0) {
+                formData.append('file', fileInput.files[0]);
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/signup`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if(res.ok) {
+                    showToast("Account created successfully! Please Login.", "success");
+                    setTimeout(() => {
+                        switchTab('login');
+                        btn.disabled = false;
+                        btn.innerText = "Create Account";
+                    }, 1500);
+                } else {
+                    const txt = await res.text();
+                    showToast(txt || "Signup Failed", "error");
+                    btn.disabled = false;
+                    btn.innerText = "Create Account";
+                }
+            } catch (err) {
+                showToast("Signup Failed: Server Error", "error");
+                btn.disabled = false;
+                btn.innerText = "Create Account";
+            }
+        });
+    </script>
+</body>
+</html>

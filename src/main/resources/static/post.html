@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Post - Inkle</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav>
+        <div class="container nav__container">
+            <a href="index.html" class="nav__logo">INKLE SOCIAL</a>
+            <ul class="nav__items">
+                <li><a href="index.html">Back to Feed</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="singlepost">
+        <div class="container singlepost__container" id="single-post-content">
+            <h3 style="text-align: center; margin-top: 5rem;">Loading Post...</h3>
+        </div>
+    </section>
+
+    <div id="toast-container"></div>
+
+    <script>
+        const API_BASE = "http://localhost:8080/api";
+        const token = localStorage.getItem('token');
+        
+        const urlParams = new URLSearchParams(window.location.search);
+        const postId = urlParams.get('id');
+
+        if (!token) window.location.href = 'login.html';
+        if (!postId) window.location.href = 'index.html';
+
+        async function loadSinglePost() {
+            try {
+                const res = await fetch(`${API_BASE}/post/${postId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!res.ok) throw new Error("Post not found");
+                const post = await res.json();
+                renderPost(post);
+            } catch (err) {
+                document.getElementById('single-post-content').innerHTML = 
+                    `<h3 style="text-align:center; color: var(--color-red);">Post not found or deleted.</h3>`;
+            }
+        }
+
+        function renderPost(post) {
+            const container = document.getElementById('single-post-content');
+            
+            // Format Date
+            const date = new Date(post.createdAt).toLocaleString();
+            
+            const html = `
+                <div class="post__author" style="margin-bottom: 1rem; background: var(--color-gray-900); padding: 1rem; border-radius: var(--card-border-radius-3);">
+                    <div class="post__author-avatar">
+                        <img src="${post.author.profilePictureUrl || 'https://via.placeholder.com/50'}">
+                    </div>
+                    <div class="post__author-details">
+                        <h5>By: ${post.author.username}</h5>
+                        <small>${date}</small>
+                    </div>
+                </div>
+
+                <div class="singlepost__thumbnail">
+                    <img src="${post.imageUrl || 'https://via.placeholder.com/800x600'}" style="border-radius: var(--card-border-radius-4);">
+                </div>
+
+                <p style="font-size: 1.1rem; margin-top: 2rem; white-space: pre-wrap;">${post.content}</p>
+            `;
+            container.innerHTML = html;
+        }
+
+        loadSinglePost();
+    </script>
+</body>
+</html>

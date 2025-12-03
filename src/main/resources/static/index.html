@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inkle Social Feed</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .feed-tabs {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--color-gray-900);
+            padding-bottom: 1rem;
+        }
+        .feed-tabs h3 {
+            cursor: pointer;
+            opacity: 0.5;
+            color: white;
+        }
+        .feed-tabs h3.active {
+            opacity: 1;
+            color: var(--color-primary);
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            place-items: center;
+            z-index: 100;
+        }
+        .modal.open { display: grid; }
+        
+        .activity-row {
+            background: var(--color-gray-900);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: var(--card-border-radius-2);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container nav__container">
+            <a href="index.html" class="nav__logo">INKLE ASSIGNMENT</a>
+            <ul class="nav__items">
+                <li>
+                    <input type="text" placeholder="Search users..." class="search-input-fix" id="search-input">
+                </li>
+                <li><a href="#" onclick="openPostModal()">Create Post</a></li>
+                <li id="admin-link" style="display: none;"><a href="admin.html">Dashboard</a></li>
+                
+                <li class="nav__profile">
+                    <div class="avatar">
+                        <img id="nav-avatar" src="https://via.placeholder.com/150" alt="Avatar">
+                    </div>
+                    <ul>
+                        <li><a href="#" onclick="logout()">Logout</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <section>
+        <div class="container">
+            <div class="feed-tabs">
+                <h3 id="tab-posts" class="active" onclick="switchFeed('posts')">Global Posts</h3>
+                <h3 id="tab-activity" onclick="switchFeed('activity')">Activity Log</h3>
+            </div>
+
+            <div class="posts__container" id="posts-feed">
+                <h3 style="grid-column: span 3; text-align: center;">Loading...</h3>
+            </div>
+
+            <div id="activity-feed" style="display: none; max-width: 800px; margin: 0 auto;">
+                </div>
+        </div>
+    </section>
+
+    <div class="modal" id="post-modal">
+        <div class="form__section-container" style="background: var(--color-bg); border: 1px solid var(--color-primary);">
+            <h3>Create New Post</h3>
+            <form id="create-post-form">
+                <textarea id="post-content" rows="4" placeholder="What's on your mind?"></textarea>
+                <input type="file" id="post-file" accept="image/*">
+                <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                    <button type="button" class="btn danger" onclick="closePostModal()">Cancel</button>
+                    <button type="submit" class="btn">Post</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="confirm-modal">
+        <div class="form__section-container" style="background: var(--color-bg); border: 1px solid var(--color-red); text-align: center;">
+            <h3 style="color: var(--color-red); margin-bottom: 1rem;">⚠️ Block User</h3>
+            <p id="confirm-message" style="margin-bottom: 2rem;">Are you sure?</p>
+            
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <button class="btn sm" id="confirm-cancel-btn">Cancel</button>
+                <button class="btn danger sm" id="confirm-yes-btn">Yes, Block</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
